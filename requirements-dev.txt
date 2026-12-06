@@ -1,0 +1,2 @@
+# Test-only dependency. The app itself has no dependencies.
+playwright>=1.40

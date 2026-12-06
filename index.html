@@ -1,0 +1,1639 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPerio — مخطط دواعم الأسنان</title>
+<meta name="description" content="مخطط دواعم أسنان مفتوح المصدر يعمل دون إنترنت: قياس الجيوب، الانحسار، النزف، مستوى الالتصاق، وتصنيف 2017.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 10q7-4 14 0l-2 8q-.6 3-2.6 3l-2 4-2-4q-2 0-2.6-3z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f4f6f8;
+    --panel:#ffffff;
+    --ink:#101828;
+    --muted:#667085;
+    --line:#d7dde5;
+    --line-soft:#e8edf2;
+    --accent:#0f766e;
+    --accent-soft:#e6f4f1;
+    --warn:#b45309;
+    --warn-soft:#fef3c7;
+    --danger:#b42318;
+    --danger-soft:#fee4e2;
+    --bop:#d92d20;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+    font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+
+  .wrap{max-width:1320px;margin:0 auto;padding:0 16px 48px}
+
+  /* ---------- top bar ---------- */
+  .topbar{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar-in{max-width:1320px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;letter-spacing:.2px}
+  .mark{width:26px;height:26px;border-radius:7px;background:var(--accent);position:relative;flex:none}
+  .mark::before{content:"";position:absolute;inset:6px 8px 10px;border-radius:50% 50% 40% 40%/60% 60% 40% 40%;background:#fff}
+  .brand small{font-weight:500;color:var(--muted);font-size:12px;margin-inline-start:2px}
+  .grow{flex:1}
+  .ghost{
+    background:transparent;border:1px solid var(--line);border-radius:8px;
+    padding:7px 12px;color:var(--ink);display:inline-flex;align-items:center;gap:6px;
+  }
+  .ghost:hover{background:#f9fafb}
+  .ic{width:15px;height:15px;flex:none}
+  .badge{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;line-height:17px}
+  .primary{background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:8px;padding:7px 12px}
+  .primary:hover{background:#0d6a63}
+  .danger{background:var(--danger);border:1px solid var(--danger);color:#fff;border-radius:8px;padding:7px 12px}
+  .danger:hover{background:#9b1c14}
+
+  /* ---------- form row ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .meta{margin-top:16px;padding:14px 16px;display:grid;grid-template-columns:1.4fr .8fr .8fr 1fr auto;gap:12px;align-items:end}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field label{font-size:12px;color:var(--muted)}
+  .field input,.field select{
+    border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;min-width:0;
+  }
+  .field input:focus,.field select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+
+  .toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .toolrow .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+  .switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* ---------- summary ---------- */
+  .summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;font-size:13px;display:inline-flex;gap:8px;align-items:baseline;box-shadow:var(--shadow)
+  }
+  .chip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .chip span{color:var(--muted)}
+  .chip.hot b{color:var(--danger)}
+  .chip.warm b{color:var(--warn)}
+
+  /* ---------- chart ---------- */
+  .charts{margin-top:14px}
+  .arch{padding:10px 10px 14px;margin-bottom:12px}
+  .arch-head{display:flex;align-items:center;gap:10px;padding:2px 6px 8px}
+  .arch-head h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.3px}
+  .arch-head .legend{margin-inline-start:auto;display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+  .teeth{
+    display:grid;grid-template-columns:repeat(8,minmax(104px,1fr));gap:8px;
+    direction:ltr;padding-bottom:2px;
+  }
+  .teeth + .teeth{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-soft)}
+  .tooth{
+    border:1px solid var(--line);border-radius:10px;padding:6px 7px 7px;
+    display:flex;flex-direction:column;gap:4px;background:#fff;min-width:0;
+  }
+  .tooth.missing{background:#f2f4f7;opacity:.62}
+  .tooth.implant .tnum{background:#e0f2fe;color:#075985}
+  .tnum{
+    font-size:12px;font-weight:700;text-align:center;color:#475467;
+    background:#f2f5f8;border-radius:6px;padding:2px 0;font-variant-numeric:tabular-nums;
+  }
+  .sites{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+  .site{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .site input{
+    width:100%;min-width:0;border:1px solid #c2cad5;border-radius:6px;
+    padding:6px 0;text-align:center;font-size:13px;font-weight:600;
+    font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);
+  }
+  .site input::placeholder{color:#c8ced8;font-weight:400}
+  .site input:disabled{background:#f2f4f7}
+  .site input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .site input.deep{border-color:#f0b44c;background:var(--warn-soft)}
+  .site input.five{border-color:#e8894a;background:#fde8d7;color:#8a4b12}
+  .site input.crit{border-color:#f1a7a0;background:var(--danger-soft);color:var(--danger);font-weight:600}
+  .site input.rec{display:none;color:#7a5af8;border-style:dashed;padding:3px 0;font-size:11px;font-weight:500}
+  body.show-rec .site input.rec{display:block}
+  .bop{
+    width:13px;height:13px;padding:0;border-radius:50%;margin-top:1px;
+    border:1.5px solid #c8cfd8;background:#fff;
+  }
+  .bop[aria-pressed="true"]{background:var(--bop);border-color:var(--bop);box-shadow:0 0 0 2px var(--danger-soft)}
+  .mid{display:flex;flex-direction:column;align-items:center;gap:2px;padding:1px 0}
+  .glyph{width:20px;height:23px;opacity:.45}
+  .minisel{
+    width:100%;border:1px solid var(--line-soft);border-radius:6px;background:#fbfcfd;
+    font-size:11px;padding:3px 0;text-align:center;color:var(--muted)
+  }
+  .minisel:focus{outline:2px solid var(--accent-soft)}
+  .stsel{font-size:10px;padding:1px;color:var(--ink)}
+
+  /* ---------- classify ---------- */
+  .classify{margin-top:8px;padding:16px}
+  .classify h2{font-size:15px;margin:0 0 2px}
+  .classify .sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+  .cgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .cresult{
+    margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;background:#fcfdfd;
+  }
+  .cresult .grade{font-size:22px;font-weight:700;letter-spacing:.3px}
+  .cresult ul{margin:8px 0 0;padding-inline-start:18px;color:var(--muted);font-size:13px}
+  .cresult li{margin:2px 0}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+
+  .foot{margin-top:18px;font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+  .foot p{margin:0}
+  .developer-credit{
+    margin-top:14px;padding:14px 16px;text-align:center;
+    border-top:1px solid var(--line);color:var(--muted);
+    font-size:12px;line-height:1.9;
+  }
+  .developer-credit strong{color:var(--ink);font-size:13px}
+  .developer-credit a{color:var(--accent);text-decoration:none}
+  .developer-credit a:hover{text-decoration:underline}
+  .developer-credit .contact{display:inline-flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .developer-credit .contact a{direction:ltr;unicode-bidi:isolate}
+  .linkbtn{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;font-size:inherit;cursor:pointer}
+
+  .modal{position:fixed;inset:0;background:rgba(16,24,40,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal[hidden]{display:none}
+  .modal-card{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(16,24,40,.2)}
+  .modal-card h3{margin:0 0 8px;font-size:16px}
+  .modal-card p,.modal-card li{font-size:13px;color:#475467}
+  .modal-card ul{padding-inline-start:18px}
+  .modal-card .close{margin-top:14px}
+  .reglist{border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;margin:10px 0}
+  .reglist:empty::before{content:attr(data-empty);display:block;padding:14px;color:var(--muted);font-size:13px}
+  .regitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line-soft);font-size:13px}
+  .regitem:last-child{border-bottom:0}
+  .regitem b{font-weight:600}
+  .regitem span{color:var(--muted);font-size:12px}
+  .regitem button{margin-inline-start:auto;background:none;border:0;color:var(--muted);font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+  .regitem button:hover{background:var(--danger-soft);color:var(--danger)}
+  .regactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .toast{
+    position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90vw;
+    background:#101828;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;
+    opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60
+  }
+  .toast.on{opacity:1;transform:translateY(0)}
+
+  @media (max-width:760px){
+    .teeth{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .wrap{padding:0 10px 40px}
+    .btn,.ghost,.primary{padding:6px 10px}
+  }
+  @media (max-width:860px){
+    .meta{grid-template-columns:1fr 1fr;gap:10px}
+    .meta .field:first-child{grid-column:1/-1}
+    .cgrid{grid-template-columns:1fr 1fr}
+  }
+
+  /* ---------- print ---------- */
+  @page{size:A4 landscape;margin:7mm}
+  @media print{
+    body{background:#fff;font-size:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .topbar,.toolrow,.foot,.modal,.toast,#btn-print,#btn-csv{display:none!important}
+    .wrap{max-width:none;padding:0}
+    .panel{box-shadow:none;border-color:#b9c1cc;border-radius:6px}
+    .meta{grid-template-columns:1.4fr .8fr .8fr 1fr .8fr!important;padding:4px 6px;margin-top:4px;gap:5px}
+    .meta input,.meta select{font-size:10px;padding:2px 4px;border-color:#d3d9e1}
+    .arch{padding:3px;margin-bottom:3px}
+    .teeth{grid-template-columns:repeat(8,1fr);gap:3px}
+    .teeth + .teeth{margin-top:2px;padding-top:2px}
+    .tooth{padding:2px 3px 3px;gap:1px;border-radius:5px}
+    .site input{font-size:8px;padding:0;height:11px;border-color:#c7cdd6;border-radius:2px}
+    .site input.rec{height:9px;font-size:7px}
+    .site input::placeholder{color:transparent}
+    .bop{width:6px;height:6px;border-width:1px;margin-top:0}
+    .mid{padding:0;gap:0}
+    .glyph{width:9px;height:10px}
+    .minisel{font-size:6.5px;padding:0;height:10px;border-radius:2px}
+    .tnum{font-size:7px;padding:0}
+    .sites{gap:1px}
+    .chip{box-shadow:none;padding:1px 6px;font-size:8.5px;gap:3px}
+    .chip b{font-size:10px}
+    .classify{page-break-before:always;border:1px solid #b9c1cc}
+    #classify[hidden]{display:none!important}
+    .print-head{display:flex!important;justify-content:space-between;font-size:10px;margin:0 0 4px;gap:12px}
+    .summary{margin-top:3px;gap:3px}
+    .glyph{opacity:.85}
+  }
+  .print-head{display:none;margin-bottom:8px;font-size:12px}
+  .print-head b{font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="mark" aria-hidden="true"></span> OpenPerio <small data-i18n="tag">مخطط دواعم مفتوح</small></div>
+    <div class="grow"></div>
+    <button class="ghost" id="btn-help" type="button" data-i18n="help">كيف يعمل؟</button>
+    <button class="ghost" id="btn-lang" type="button">EN</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="panel meta" aria-label="بيانات المريض">
+    <div class="field">
+      <label for="m-patient" data-i18n="patient">اسم المريض / الرمز</label>
+      <input id="m-patient" autocomplete="off" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="m-file" data-i18n="file">رقم الملف</label>
+      <input id="m-file" autocomplete="off" maxlength="40">
+    </div>
+    <div class="field">
+      <label for="m-date" data-i18n="date">التاريخ</label>
+      <input id="m-date" type="date">
+    </div>
+    <div class="field">
+      <label for="m-examiner" data-i18n="examiner">الطبيب الفاحص</label>
+      <input id="m-examiner" autocomplete="off" maxlength="80">
+    </div>
+    <div class="field" style="min-width:150px">
+      <label for="m-arch" data-i18n="archFilter">عرض</label>
+      <select id="m-arch">
+        <option value="both" data-i18n="bothArches">الفكان</option>
+        <option value="upper" data-i18n="upperArch">الفك العلوي</option>
+        <option value="lower" data-i18n="lowerArch">الفك السفلي</option>
+      </select>
+    </div>
+  </section>
+
+  <div class="toolrow">
+    <button class="primary" id="btn-classify" type="button" data-i18n="classify">تصنيف 2017</button>
+    <button class="ghost" id="btn-print" type="button" data-i18n="print">طباعة / PDF</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="ghost" id="btn-save" type="button" data-i18n="save">حفظ ملف</button>
+    <button class="ghost" id="btn-open" type="button" data-i18n="open">فتح ملف</button>
+    <button class="ghost" id="btn-register" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> <span data-i18n="register">السجل</span> <span class="badge" id="register-count" hidden>0</span></button>
+    <button class="ghost" id="btn-csv" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> <span data-i18n="csv">تصدير CSV</span></button>
+    <button class="ghost" id="btn-clear" type="button" data-i18n="clear">تفريغ</button>
+    <span class="sep" aria-hidden="true"></span>
+    <label class="switch"><input type="checkbox" id="chk-rec"> <span data-i18n="recToggle">تسجيل انحسار اللثة</span></label>
+    <label class="switch"><input type="checkbox" id="chk-labels"> <span data-i18n="siteLabels">إظهار رموز المواقع</span></label>
+    <span class="sep" aria-hidden="true"></span>
+    <select id="m-example" class="ghost" aria-label="أمثلة سريرية">
+      <option value="" data-i18n="examples">أمثلة سريرية…</option>
+      <option value="I" data-i18n="demoStageI">مرحلة I</option>
+      <option value="II" data-i18n="demoStageII">مرحلة II</option>
+      <option value="III" data-i18n="demoStageIII">مرحلة III</option>
+      <option value="IV" data-i18n="demoStageIV">مرحلة IV</option>
+    </select>
+    <input type="file" id="file-input" accept="application/json,.json" hidden>
+  </div>
+
+  <div class="print-head">
+    <span><b>OpenPerio</b> — <span data-i18n="printHead">مخطط دواعم الأسنان</span></span>
+    <span id="print-meta"></span>
+  </div>
+
+  <section class="summary" id="summary" aria-live="polite"></section>
+
+  <section class="charts" id="charts">
+    <div class="panel arch" id="arch-upper">
+      <div class="arch-head">
+        <h2 data-i18n="upperArch">الفك العلوي</h2>
+        <div class="legend">
+          <span><i style="background:#fff;border:1px solid #f0b44c"></i><span data-i18n="leg4">4 مم</span></span>
+          <span><i style="background:#fde8d7;border:1px solid #e8894a"></i><span data-i18n="leg5">5 مم</span></span>
+          <span><i style="background:#fee4e2;border:1px solid #f1a7a0"></i><span data-i18n="leg6">6 مم فأكثر</span></span>
+          <span><i style="background:#d92d20;border-radius:50%"></i><span data-i18n="legBop">نزف عند السبر</span></span>
+        </div>
+      </div>
+      <div id="teeth-upper"></div>
+    </div>
+    <div class="panel arch" id="arch-lower">
+      <div class="arch-head">
+        <h2 data-i18n="lowerArch">الفك السفلي</h2>
+      </div>
+      <div id="teeth-lower"></div>
+    </div>
+  </section>
+
+  <section class="panel classify" id="classify" hidden>
+    <h2 data-i18n="classifyTitle">تصنيف أمراض دواعم السن — 2017</h2>
+    <div class="sub" data-i18n="classifySub">المرحلة (Stage) من شدة المرض وفقد العظم، والدرجة (Grade) من سرعة التقدم. النتيجة اقتراح آلي يراجعه الطبيب.</div>
+    <div class="cgrid">
+      <div class="field"><label for="c-age" data-i18n="age">العمر</label><input id="c-age" type="number" min="6" max="110" inputmode="numeric"></div>
+      <div class="field"><label for="c-lost" data-i18n="lost">أسنان مفقودة بسبب التهاب دواعم السن</label><input id="c-lost" type="number" min="0" max="32" inputmode="numeric" value="0"></div>
+      <div class="field"><label for="c-rbl" data-i18n="rbl">أعلى نسبة لفقد العظم الشعاعي (%)</label><input id="c-rbl" type="number" min="0" max="100" inputmode="numeric"></div>
+      <div class="field"><label for="c-smoke" data-i18n="smoke">التدخين</label>
+        <select id="c-smoke">
+          <option value="none" data-i18n="smokeNone">لا</option>
+          <option value="light" data-i18n="smokeLight">أقل من 10 سجائر يومياً</option>
+          <option value="heavy" data-i18n="smokeHeavy">10 سجائر أو أكثر يومياً</option>
+        </select>
+      </div>
+      <div class="field"><label for="c-dm" data-i18n="dm">السكري</label>
+        <select id="c-dm">
+          <option value="none" data-i18n="dmNone">لا</option>
+          <option value="ok" data-i18n="dmOk">نعم، HbA1c أقل من 7%</option>
+          <option value="poor" data-i18n="dmPoor">نعم، HbA1c 7% أو أعلى</option>
+        </select>
+      </div>
+    </div>
+    <div class="cresult" id="cresult"></div>
+    <p class="note" data-i18n="note">اقتراح حسابي لا يغني عن التقييم السريري والأشعة.</p>
+  </section>
+
+  <div class="panel" style="margin-top:12px;padding:12px 16px">
+    <div class="field">
+      <label for="m-notes" data-i18n="notes">ملاحظات الزيارة</label>
+      <textarea id="m-notes" rows="2" style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical"></textarea>
+    </div>
+  </div>
+
+  <div class="foot">
+    <p data-i18n="privacy">لا تغادر أيَّ بيانات هذا الجهاز: لا سيرفر ولا تتبع ولا اتصال شبكي.</p>
+    <p>
+      <button class="linkbtn" id="btn-refs" type="button" data-i18n="refsLink">المعادلات والمراجع</button>
+      ·
+      <button class="linkbtn" id="btn-privacy" type="button" data-i18n="privacyLink">الخصوصية والبيانات</button>
+    </p>
+    <p data-i18n="disclaimer">أداة توثيق ومساعدة، ليست جهازاً طبياً ولا تُغني عن التشخيص.</p>
+  </div>
+
+  <footer class="developer-credit" aria-label="Developer information">
+    <div><span data-i18n="devBy">تطوير</span> <strong>Osama Mohammed Alhajj</strong></div>
+    <div class="contact">
+      <a href="mailto:O.M.N.ALhajj@gmail.com">O.M.N.ALhajj@gmail.com</a>
+      <a href="tel:+967778064821">+967 778 064 821</a>
+    </div>
+  </footer>
+</div>
+
+<div class="modal" id="help" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-t">
+    <h3 id="help-t" data-i18n="helpTitle">كيف تستخدم OpenPerio</h3>
+    <ul>
+      <li data-i18n="help1">أدخل عمق الجيب لكل موقع بالملليمتر: ثلاث قيم دهليزية في الأعلى وثلاث لسانية في الأسفل (MB · B · DB / ML · L · DL).</li>
+      <li data-i18n="help2">النقطة الصغيرة تعني نزفاً عند السبر — اضغطها لتبديل الحالة.</li>
+      <li data-i18n="help3">فعّل «تسجيل انحسار اللثة» ليظهر حقل الانحسار تحت كل قيمة؛ ويُحسب مستوى الالتصاق السريري تلقائياً (CAL = عمق الجيب + الانحسار).</li>
+      <li data-i18n="help4">أدخل العمر ونسبة فقد العظم لأخذ تصنيف 2017 (المرحلة والدرجة).</li>
+      <li data-i18n="help5">احفظ ملفاً JSON لتعود إليه لاحقاً، أو اطبع المخطط إلى PDF لمريضك.</li>
+    </ul>
+    <p data-i18n="help6">الاختصارات: Tab للتنقل بين الحقول، وEnter للانتقال إلى الحقل التالي.</p>
+    <button class="primary close" id="help-close" type="button" data-i18n="close">فهمت</button>
+  </div>
+</div>
+
+<div class="modal" id="refs" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="refs-t">
+    <h3 id="refs-t" data-i18n="refsTitle">كيف تُحسب النتائج</h3>
+    <p data-i18n="refsCal">مستوى الالتصاق السريري (CAL) = عمق الجيب + الانحسار لكل موقع، ويُعرض أعلى قيمة.</p>
+    <p data-i18n="refsBop">نسبة النزف عند السبر = المواقع النازفة ÷ المواقع المسجلة × 100، والمقام هو المواقع المسجَّلة فقط.</p>
+    <p data-i18n="refsMean">متوسط عمق الجيب = مجموع القيم ÷ عدد المواقع المسجلة. وعدّ المواقع 4 مم فأكثر و5 مم فأكثر و6 مم فأكثر يكون على مستوى الموقع لا السن.</p>
+    <p data-i18n="refsStage">المرحلة: 1–2 مم = I، و3–4 مم = II، و5 مم فأكثر = III. وفقد العظم الشعاعي 15% فأكثر يرفعها إلى II على الأقل، و33% فأكثر إلى III على الأقل. و1–4 أسنان مفقودة بسبب التهاب دواعم السن ترفعها إلى III، و5 أو أكثر إلى IV، وكذلك حركة من الدرجة II فأعلى في سنّين أو أكثر (رضح إطباقي ثانوي). أما التفرع الجذري من الدرجة II فأعلى وعمق الجيب 6 مم فأكثر فهما معيارا تعقيد للمرحلة III ولا يرفعانها إلى IV.</p>
+    <p data-i18n="refsGrade">الدرجة: نسبة فقد العظم إلى العمر أقل من 0.25 = A، ومن 0.25 إلى 1.0 = B، وأكثر من 1.0 = C. ثم يرفع التدخين أو السكري الدرجة ولا يخفضها: أقل من 10 سجائر أو HbA1c أقل من 7% = B على الأقل، و10 سجائر فأكثر أو HbA1c 7% فأكثر = C. ولا تُحسب الدرجة تحت 18 سنة.</p>
+    <p data-i18n="refsLimits">حالات لا تصنّفها الأداة: عدم وجود قياسات، أو غياب نسبة فقد العظم (فلا درجة)، أو زرعات فقط (فالزرعات خارج تصنيف 2017 ولا تدخل في حساب المرحلة)، أو أسنان لبنية، أو أسنان مفقودة لسبب غير التهاب دواعم السن، ولا تحسب الأداة امتداد المرض (موضعي/معمّم).</p>
+    <p class="note" data-i18n="refsFull">المعادلات والمراجع الكاملة وحالات عدم التصنيف في ملف docs/clinical-validation.md داخل المشروع.</p>
+    <button class="primary close" id="refs-close" type="button" data-i18n="close">فهمت</button>
+  </div>
+</div>
+
+<div class="modal" id="register-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="register-t">
+    <h3 id="register-t" data-i18n="registerTitle">السجل التراكمي</h3>
+    <p class="sub" data-i18n="registerSub">كل زيارة تضيفها تُحفظ هنا، ويصدَّر السجل كله في ملف CSV واحد لجميع الحالات.</p>
+    <div id="register-list" class="reglist"></div>
+    <div class="regactions">
+      <button class="primary" id="register-add" type="button" data-i18n="registerAdd">أضف الزيارة الحالية</button>
+      <button class="ghost" id="register-export" type="button" data-i18n="registerExport">تصدير السجل CSV</button>
+      <button class="danger" id="register-clear" type="button" data-i18n="registerClear">حذف السجل</button>
+      <button class="ghost" id="register-close" type="button" data-i18n="close">فهمت</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="privacy" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="privacy-t">
+    <h3 id="privacy-t" data-i18n="privacyTitle">الخصوصية وحفظ البيانات</h3>
+    <p data-i18n="privacyBody1">البيانات تبقى في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.</p>
+    <p data-i18n="privacyBody2">ملف JSON الذي تحفظه غير مشفّر: من يصل إليه يقرأ محتواه كاملاً.</p>
+    <p data-i18n="privacyBody3">التخزين المحلي في المتصفح ليس نظاماً آمناً للسجلات الطبية: قد يقرأه أي شخص يستخدم الجهاز، ولا ينتقل بين الأجهزة، وقد يُمحى عند مسح بيانات المتصفح.</p>
+    <p data-i18n="privacyBody4">للاستخدام اليومي: احفظ نسخة في مجلد محمي أو مشفّر أو في نظام العيادة، واحذف البيانات من المتصفح بعد كل مريض.</p>
+    <p data-i18n="privacyBody5">سجل الزيارات المتراكم يُحفظ في هذا المتصفح أيضاً؛ صدّره ثم امسحه بعد الأرشفة.</p>
+    <button class="danger" id="btn-delete-local" type="button" data-i18n="deleteLocal">حذف كل البيانات المحلية</button>
+    <button class="ghost close" id="privacy-close" type="button" data-i18n="close">فهمت</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<datalist id="pd-list"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></datalist>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ------------------------------------------------------------------ */
+  /* data                                                                */
+  /* ------------------------------------------------------------------ */
+  const ARCHES = {
+    upper: ["18","17","16","15","14","13","12","11","21","22","23","24","25","26","27","28"],
+    lower: ["48","47","46","45","44","43","42","41","31","32","33","34","35","36","37","38"]
+  };
+  const SITES = ["MB","B","DB","ML","L","DL"];
+  const SITE_LONG = {
+    ar: {MB:"دهليزي أنسي", B:"دهليزي أوسط", DB:"دهليزي وحشي", ML:"لساني أنسي", L:"لساني أوسط", DL:"لساني وحشي"},
+    en: {MB:"mesiobuccal", B:"buccal", DB:"distobuccal", ML:"mesiolingual", L:"lingual", DL:"distolingual"}
+  };
+  const STORAGE_KEY = "openperio.v1";
+
+  const state = {
+    lang: "ar",
+    meta: {patient:"", file:"", date:"", examiner:"", notes:"", arch:"both"},
+    ui: {recession:false, labels:false},
+    cls: {age:"", lost:"", rbl:"", smoke:"none", dm:"none"},
+    teeth: {}
+  };
+
+  function todayISO(){
+    const d = new Date();
+    const p = n => String(n).padStart(2,"0");
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+  }
+
+  function blankTooth(){
+    return {
+      status:"present", mob:"0", furc:"0",
+      sites: SITES.map(function(){ return {pd:"", rec:"", bop:false}; })
+    };
+  }
+
+  function ensureTeeth(){
+    Object.keys(ARCHES).forEach(function(arch){
+      ARCHES[arch].forEach(function(id){
+        if(!state.teeth[id]) state.teeth[id] = blankTooth();
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* i18n                                                                */
+  /* ------------------------------------------------------------------ */
+  const T = {
+    ar: {
+      tag:"مخطط دواعم مفتوح", help:"كيف يعمل؟", patient:"اسم المريض / الرمز",
+      file:"رقم الملف", date:"التاريخ", examiner:"الطبيب الفاحص", archFilter:"عرض",
+      bothArches:"الفكان", upperArch:"الفك العلوي", lowerArch:"الفك السفلي",
+      classify:"تصنيف 2017", print:"طباعة / PDF", save:"حفظ ملف", open:"فتح ملف",
+      csv:"تصدير CSV", clear:"مسح", recToggle:"تسجيل انحسار اللثة", siteLabels:"إظهار رموز المواقع",
+      leg4:"4 مم", leg5:"5 مم", leg6:"6 مم فأكثر", legBop:"نزف عند السبر", printHead:"مخطط دواعم الأسنان",
+      classifyTitle:"تصنيف أمراض دواعم السن — 2017",
+      classifySub:"المرحلة (Stage) من شدة المرض وفقد العظم، والدرجة (Grade) من سرعة التقدم. النتيجة اقتراح آلي يراجعه الطبيب.",
+      age:"العمر", lost:"أسنان مفقودة بسبب التهاب دواعم السن", rbl:"أعلى نسبة لفقد العظم الشعاعي (%)",
+      smoke:"التدخين", smokeNone:"لا", smokeLight:"أقل من 10 سجائر يومياً", smokeHeavy:"10 سجائر أو أكثر يومياً",
+      dm:"السكري", dmNone:"لا", dmOk:"نعم، HbA1c أقل من 7%", dmPoor:"نعم، HbA1c 7% أو أعلى",
+      notes:"ملاحظات الزيارة",
+      privacy:"لا تغادر أيَّ بيانات هذا الجهاز: لا سيرفر ولا تتبع ولا اتصال شبكي.",
+      disclaimer:"أداة توثيق ومساعدة، ليست جهازاً طبياً ولا تُغني عن التشخيص.",
+      helpTitle:"كيف تستخدم OpenPerio",
+      help1:"أدخل عمق الجيب لكل موقع بالملليمتر: ثلاث قيم دهليزية في الأعلى وثلاث لسانية في الأسفل (MB · B · DB / ML · L · DL).",
+      help2:"النقطة الصغيرة تعني نزفاً عند السبر — اضغطها لتبديل الحالة.",
+      help3:"فعّل «تسجيل انحسار اللثة» ليظهر حقل الانحسار تحت كل قيمة؛ ويُحسب مستوى الالتصاق السريري تلقائياً (CAL = عمق الجيب + الانحسار).",
+      help4:"أدخل العمر ونسبة فقد العظم لأخذ تصنيف 2017 (المرحلة والدرجة).",
+      help5:"احفظ ملفاً JSON لتعود إليه لاحقاً، أو اطبع المخطط إلى PDF لمريضك.",
+      help6:"اختصارات: Tab للتنقل بين الحقول، وEnter للانتقال إلى الحقل التالي.",
+      close:"فهمت",
+      chips:{bop:"نزف عند السبر", meanPd:"متوسط عمق الجيب", deep4:"مواقع 4 مم فأكثر", deep5:"مواقع 5 مم فأكثر", deep6:"مواقع 6 مم فأكثر", maxPd:"أعمق جيب", maxCal:"أعلى مستوى التصاق", present:"أسنان حاضرة", missing:"مفقودة", implant:"زرعات"},
+      noData:"لا توجد قياسات بعد",
+      mm:"مم", at:"عند",
+      pd:"عمق الجيب", rec:"انحسار اللثة", status:"حالة السن",
+      missingTooth:"غائب", implantTooth:"زرعة", presentTooth:"حاضر",
+      mob:"حركة السن", furc:"التفرع الجذري", mobShort:"حركة", furcShort:"تفرع", stPresent:"حاضر", stMissing:"غائب", stImplant:"زرعة",
+      copySummary:"نسخ الملخص", copied:"تم النسخ",
+      stage:"المرحلة", grade:"الدرجة",
+      needCal:"أدخل قياس جيب واحداً على الأقل لحساب المرحلة.",
+      needRbl:"أدخل نسبة فقد العظم الشعاعي لحساب الدرجة.",
+      needAge:"الدرجة تُحسب لمن عمره 18 سنة أو أكثر، فالنسبة غير موثوقة تحته.",
+      needNatural:"لا قياسات على أسنان طبيعية: تصنيف 2017 لا يشمل الزرعات، فأدخل قياس موقع على سن طبيعي.",
+      stageNone:"لا فقد التصاق — لا ينطبق تصنيف التهاب دواعم السن", stageI:"المرحلة I — التهاب دواعم سن مبدئي", stageII:"المرحلة II — التهاب دواعم سن متوسط",
+      stageIII:"المرحلة III — التهاب دواعم سن شديد", stageIV:"المرحلة IV — التهاب دواعم سن متقدم",
+      gradeA:"الدرجة A — تقدم بطيء", gradeB:"الدرجة B — تقدم متوسط", gradeC:"الدرجة C — تقدم سريع",
+      rStageCal:"أعلى التصاق سريري",
+      reasonCal:"أعلى مستوى التصاق سريري: {v} مم",
+      reasonRbl:"فقد العظم الشعاعي: {v}%",
+      reasonLost:"أسنان مفقودة بسبب التهاب دواعم السن: {n}",
+      reasonComplex:"تفرع جذري من الدرجة II فأعلى أو عمق جيب 6 مم فأكثر — من معايير تعقيد المرحلة III",
+      reasonRehab:"حركة من الدرجة II فأعلى في سنّين أو أكثر — قد يستلزم تأهيلاً معقداً (المرحلة IV)",
+      reasonMismatch:"عدد الأسنان المفقودة أكبر من المتوقع لشدة القياسات — راجع التوثيق قبل الاعتماد على المرحلة",
+      reasonRatio:"نسبة فقد العظم إلى العمر: {v}",
+      reasonSmoke:"تدخين 10 سجائر أو أكثر يومياً — الدرجة لا تقل عن C",
+      reasonSmokeLight:"تدخين أقل من 10 سجائر يومياً — الدرجة لا تقل عن B",
+      reasonDm:"سكري غير مضبوط (HbA1c 7% فأعلى) — الدرجة لا تقل عن C",
+      reasonDmOk:"سكري مضبوط (HbA1c < 7%) — الدرجة لا تقل عن B",
+      saved:"تم حفظ الملف", loaded:"تم تحميل الملف", cleared:"تم مسح المخطط",
+      toothCleared:"حُذفت بيانات السن المفقود", importFailed:"تعذّر فتح الملف: تأكد أنه ملف OpenPerio بصيغة JSON.",
+      devBy:"تطوير",
+      confirmClear:"اضغط مرة أخرى للتأكيد", csvDone:"تم تصدير CSV",
+      patientOnCopy:"المريض", empty:"غير محدد",
+      note:"اقتراح حسابي لا يغني عن التقييم السريري والأشعة.",
+      summaryText:"الملخص",
+      examples:"أمثلة سريرية…", demoLoaded:"حُمّلت حالة تجريبية", demoNote:"بيانات وهمية للتدريب، لا تمثل مريضاً حقيقياً.",
+      demoStageI:"مرحلة I", demoStageII:"مرحلة II", demoStageIII:"مرحلة III", demoStageIV:"مرحلة IV",
+      refsLink:"المعادلات والمراجع", privacyLink:"الخصوصية والبيانات",
+      refsTitle:"كيف تُحسب النتائج",
+      refsCal:"مستوى الالتصاق السريري (CAL) = عمق الجيب + الانحسار لكل موقع، ويُعرض أعلى قيمة.",
+      refsBop:"نسبة النزف عند السبر = المواقع النازفة ÷ المواقع المسجلة × 100، والمقام هو المواقع المسجَّلة فقط.",
+      refsMean:"متوسط عمق الجيب = مجموع القيم ÷ عدد المواقع المسجلة. وعدّ المواقع 4 مم فأكثر و5 مم فأكثر و6 مم فأكثر يكون على مستوى الموقع لا السن.",
+      refsStage:"المرحلة: 1–2 مم = I، و3–4 مم = II، و5 مم فأكثر = III. وفقد العظم الشعاعي 15% فأكثر يرفعها إلى II على الأقل، و33% فأكثر إلى III على الأقل. و1–4 أسنان مفقودة بسبب التهاب دواعم السن ترفعها إلى III، و5 أو أكثر إلى IV، وكذلك حركة من الدرجة II فأعلى في سنّين أو أكثر (رضح إطباقي ثانوي). أما التفرع الجذري من الدرجة II فأعلى وعمق الجيب 6 مم فأكثر فهما معيارا تعقيد للمرحلة III ولا يرفعانها إلى IV.",
+      refsGrade:"الدرجة: نسبة فقد العظم إلى العمر أقل من 0.25 = A، ومن 0.25 إلى 1.0 = B، وأكثر من 1.0 = C. ثم يرفع التدخين أو السكري الدرجة ولا يخفضها: أقل من 10 سجائر أو HbA1c أقل من 7% = B على الأقل، و10 سجائر فأكثر أو HbA1c 7% فأكثر = C. ولا تُحسب الدرجة تحت 18 سنة.",
+      refsLimits:"حالات لا تصنّفها الأداة: عدم وجود قياسات، أو غياب نسبة فقد العظم (فلا درجة)، أو زرعات فقط (فالزرعات خارج تصنيف 2017 ولا تدخل في حساب المرحلة)، أو أسنان لبنية، أو أسنان مفقودة لسبب غير التهاب دواعم السن، ولا تحسب الأداة امتداد المرض (موضعي/معمّم).",
+      refsFull:"المعادلات والمراجع الكاملة وحالات عدم التصنيف في ملف docs/clinical-validation.md داخل المشروع.",
+      privacyTitle:"الخصوصية وحفظ البيانات",
+      privacyBody1:"البيانات تبقى في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.",
+      privacyBody2:"ملف JSON الذي تحفظه غير مشفّر: من يصل إليه يقرأ محتواه كاملاً.",
+      privacyBody3:"التخزين المحلي في المتصفح ليس نظاماً آمناً للسجلات الطبية: قد يقرأه أي شخص يستخدم الجهاز، ولا ينتقل بين الأجهزة، وقد يُمحى عند مسح بيانات المتصفح.",
+      privacyBody4:"للاستخدام اليومي: احفظ نسخة في مجلد محمي أو مشفّر أو في نظام العيادة، واحذف البيانات من المتصفح بعد كل مريض.",
+      privacyBody5:"سجل الزيارات المتراكم يُحفظ في هذا المتصفح أيضاً؛ صدّره ثم امسحه بعد الأرشفة.",
+      deleteLocal:"حذف كل البيانات المحلية", deleted:"حُذفت البيانات المحلية",
+      register:"السجل", registerTitle:"السجل التراكمي", registerSub:"كل زيارة تضيفها تُحفظ هنا، ويصدَّر السجل كله في ملف CSV واحد لجميع الحالات.",
+      registerAdd:"أضف الزيارة الحالية", registerExport:"تصدير السجل CSV", registerClear:"حذف السجل",
+      registerEmpty:"لا زيارات بعد. أدخل الحالة ثم اضغط «أضف الزيارة الحالية».", registerAdded:"أُضيفت الزيارة إلى السجل",
+      registerCleared:"حُذف السجل", visit:"زيارة", rows:"صف"
+    },
+    en: {
+      tag:"open perio chart", help:"How it works", patient:"Patient name / code",
+      file:"File no.", date:"Date", examiner:"Examiner", archFilter:"Show",
+      bothArches:"Both arches", upperArch:"Upper arch", lowerArch:"Lower arch",
+      classify:"2017 classification", print:"Print / PDF", save:"Save file", open:"Open file",
+      csv:"Export CSV", clear:"Clear", recToggle:"Record recession", siteLabels:"Show site labels",
+      leg4:"4 mm", leg5:"5 mm", leg6:"≥6 mm", legBop:"Bleeding", printHead:"Periodontal chart",
+      classifyTitle:"Periodontal classification — 2017",
+      classifySub:"Stage from disease severity and bone loss, grade from rate of progression. A computed suggestion the clinician reviews.",
+      age:"Age", lost:"Teeth lost to periodontitis", rbl:"Worst radiographic bone loss (%)",
+      smoke:"Smoking", smokeNone:"No", smokeLight:"< 10 cigarettes/day", smokeHeavy:"≥ 10 cigarettes/day",
+      dm:"Diabetes", dmNone:"No", dmOk:"Yes, HbA1c < 7%", dmPoor:"Yes, HbA1c ≥ 7%",
+      notes:"Visit notes",
+      privacy:"No data leaves this device: no server, no tracking, no network calls.",
+      disclaimer:"Documentation aid, not a medical device; it does not replace diagnosis.",
+      helpTitle:"Using OpenPerio",
+      help1:"Enter pocket depth per site in mm: three buccal values on top, three lingual below (MB · B · DB / ML · L · DL).",
+      help2:"The small dot marks bleeding on probing — click to toggle.",
+      help3:"Turn on “Record recession” to reveal a recession field; CAL is computed automatically (CAL = PD + recession).",
+      help4:"Fill age and bone loss to get the 2017 stage and grade.",
+      help5:"Save a JSON file to resume later, or print the chart to PDF for your patient.",
+      help6:"Keys: Tab to move, Enter for the next record.",
+      close:"Got it",
+      chips:{bop:"BOP", meanPd:"Mean PD", deep4:"Sites ≥4 mm", deep5:"Sites ≥5 mm", deep6:"Sites ≥6 mm", maxPd:"Deepest pocket", maxCal:"Max CAL", present:"Teeth", missing:"Missing", implant:"Implants"},
+      noData:"No measurements yet",
+      mm:"mm", at:"at",
+      pd:"pocket depth", rec:"gingival recession", status:"tooth status",
+      missingTooth:"missing", implantTooth:"implant", presentTooth:"present",
+      mob:"tooth mobility", furc:"root furcation", mobShort:"mob", furcShort:"furc", stPresent:"present", stMissing:"missing", stImplant:"implant",
+      copySummary:"Copy summary", copied:"Copied",
+      stage:"Stage", grade:"Grade",
+      needCal:"Enter at least one pocket depth to compute the stage.",
+      needRbl:"Enter radiographic bone loss to compute the grade.",
+      needAge:"Grade is computed from age 18 up; the bone-loss/age ratio is unreliable below that.",
+      needNatural:"No measurements on natural teeth: the 2017 classification excludes implants, so chart at least one natural site.",
+      stageNone:"No attachment loss — periodontitis staging does not apply", stageI:"Stage I — initial periodontitis", stageII:"Stage II — moderate periodontitis",
+      stageIII:"Stage III — severe periodontitis", stageIV:"Stage IV — advanced periodontitis",
+      gradeA:"Grade A — slow", gradeB:"Grade B — moderate", gradeC:"Grade C — rapid",
+      rStageCal:"Worst clinical attachment level",
+      reasonCal:"Worst clinical attachment level: {v} mm",
+      reasonRbl:"Radiographic bone loss: {v}%",
+      reasonLost:"Teeth lost to periodontitis: {n}",
+      reasonComplex:"Furcation ≥ II or pocket ≥ 6 mm — Stage III complexity criteria",
+      reasonRehab:"Mobility ≥ II in two or more teeth — may need complex rehabilitation (Stage IV)",
+      reasonMismatch:"More teeth lost than the measured severity suggests — check the record before relying on the stage",
+      reasonRatio:"Bone loss / age ratio: {v}",
+      reasonSmoke:"Smoking ≥ 10 cigarettes/day keeps the grade at C",
+      reasonSmokeLight:"Smoking < 10 cigarettes/day keeps the grade at B or above",
+      reasonDm:"Uncontrolled diabetes (HbA1c ≥ 7%) keeps the grade at C",
+      reasonDmOk:"Controlled diabetes (HbA1c < 7%) keeps the grade at B or above",
+      saved:"File saved", loaded:"File loaded", cleared:"Chart cleared",
+      toothCleared:"Missing tooth: measurements cleared", importFailed:"Could not open that file. Choose an OpenPerio JSON file.",
+      devBy:"Developed by",
+      confirmClear:"Click again to confirm", csvDone:"CSV exported",
+      patientOnCopy:"Patient", empty:"unnamed",
+      note:"A computed suggestion; it does not replace clinical and radiographic assessment.",
+      summaryText:"Summary",
+      examples:"Clinical examples…", demoLoaded:"Demo case loaded", demoNote:"Dummy training data; not a real patient.",
+      demoStageI:"Stage I", demoStageII:"Stage II", demoStageIII:"Stage III", demoStageIV:"Stage IV",
+      refsLink:"Formulas and references", privacyLink:"Privacy and data",
+      refsTitle:"How results are computed",
+      refsCal:"Clinical attachment level (CAL) = pocket depth + recession per site; the highest value is shown.",
+      refsBop:"Bleeding on probing = bleeding sites ÷ recorded sites × 100; only sites with a recorded depth count.",
+      refsMean:"Mean pocket depth = sum of values ÷ recorded sites. Site counts (≥4, ≥5, ≥6) are per site, not per tooth.",
+      refsStage:"Stage: 1–2 mm = I, 3–4 mm = II, 5 mm or more = III. Radiographic bone loss ≥15% raises it to at least II and ≥33% to at least III. 1–4 teeth lost to periodontitis raise it to III and 5 or more to IV, as does mobility ≥ II in two or more teeth (secondary occlusal trauma). Furcation ≥ II and pocket ≥ 6 mm are Stage III complexity criteria and never raise it to IV.",
+      refsGrade:"Grade: bone loss ÷ age below 0.25 = A, 0.25–1.0 = B, above 1.0 = C. Smoking or diabetes then raises it, never lowers it: < 10 cigarettes/day or HbA1c < 7% = at least B, ≥ 10/day or HbA1c ≥ 7% = C. No grade under age 18.",
+      refsLimits:"Not classified by this tool: no measurements, no bone loss value (no grade), implants only (implants sit outside the 2017 classification and never drive the stage), primary dentition, teeth missing for other reasons; extent (localized/generalized) is not computed.",
+      refsFull:"Full formulas, references and unclassifiable cases live in docs/clinical-validation.md in the repository.",
+      privacyTitle:"Privacy and data handling",
+      privacyBody1:"Data stays in this browser only and is never sent anywhere.",
+      privacyBody2:"The JSON file you save is not encrypted: anyone who opens it reads everything.",
+      privacyBody3:"Browser local storage is not a secure medical record system: anyone using this device can read it, it does not travel between devices, and clearing browser data erases it.",
+      privacyBody4:"For daily use: keep a copy in a protected or encrypted folder or your practice system, and delete the browser data after each patient.",
+      privacyBody5:"The cumulative visit register is also stored in this browser; export it, then erase it after archiving.",
+      deleteLocal:"Delete all local data", deleted:"Local data deleted",
+      register:"Register", registerTitle:"Visit register", registerSub:"Every visit you add is kept here, and the whole register exports as one CSV file for all cases.",
+      registerAdd:"Add current visit", registerExport:"Export register CSV", registerClear:"Delete register",
+      registerEmpty:"No visits yet. Fill a case, then press “Add current visit”.", registerAdded:"Visit added to the register",
+      registerCleared:"Register deleted", visit:"visit", rows:"rows"
+    }
+  };
+  function t(key){ return (T[state.lang] && T[state.lang][key]) || key; }
+  function tpairs(){ return T[state.lang].chips; }
+
+  /* ------------------------------------------------------------------ */
+  /* numbers                                                             */
+  /* ------------------------------------------------------------------ */
+  function num(v){
+    if(v === "" || v === null || v === undefined) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  function clampInputs(){
+    document.querySelectorAll(".site input").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        const v = inp.value.replace(/[^\d]/g,"").slice(0,2);
+        if(inp.value !== v) inp.value = v;
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* demo cases (fictional data for training)                            */
+  /* ------------------------------------------------------------------ */
+  const DEMOS = {
+    I: {
+      age:30, rbl:10, lost:0, smoke:"none", dm:"none", base:2, rec:false,
+      deep:[[16,0,2],[26,1,2]],
+      bop:[[16,0],[26,1],[11,1],[21,0]],
+      mob:[], furc:[], missing:[]
+    },
+    II: {
+      age:40, rbl:25, lost:0, smoke:"light", dm:"none", base:3, rec:false,
+      deep:[[16,0,4],[16,1,3],[26,1,4],[36,2,4],[46,1,3]],
+      bop:[[16,0],[16,1],[26,1],[36,2],[46,1],[17,0],[27,2]],
+      mob:[], furc:[], missing:[]
+    },
+    III: {
+      age:50, rbl:45, lost:2, smoke:"heavy", dm:"none", base:2, rec:true,
+      deep:[[17,0,6,1],[27,1,6,1],[37,2,5,1],[47,0,5,0]],
+      bop:[[17,0],[17,1],[27,1],[37,2],[47,0],[16,2],[26,0]],
+      mob:[["26","I"]], furc:[["36","I"]], missing:["18","48"]
+    },
+    IV: {
+      age:55, rbl:70, lost:6, smoke:"heavy", dm:"ok", base:3, rec:true,
+      deep:[[17,0,8,2],[27,1,7,2],[35,2,6,1],[45,1,7,1]],
+      bop:[[17,0],[17,1],[27,1],[35,2],[45,1],[14,0],[24,1],[34,2]],
+      mob:[["17","III"],["27","II"]], furc:[["17","III"],["27","II"]],
+      missing:["16","26","36","46","47","37"]
+    }
+  };
+
+  function loadDemo(key){
+    const cfg = DEMOS[key];
+    if(!cfg) return null;
+    const teeth = {};
+    Object.keys(ARCHES).forEach(function(arch){
+      ARCHES[arch].forEach(function(id){
+        const th = blankTooth();
+        th.sites.forEach(function(site){ site.pd = String(cfg.base); });
+        teeth[id] = th;
+      });
+    });
+    cfg.deep.forEach(function(d){
+      teeth[d[0]].sites[d[1]].pd = String(d[2]);
+      if(d[3]) teeth[d[0]].sites[d[1]].rec = String(d[3]);
+    });
+    cfg.bop.forEach(function(d){ teeth[d[0]].sites[d[1]].bop = true; });
+    (cfg.mob || []).forEach(function(d){ teeth[d[0]].mob = d[1]; });
+    (cfg.furc || []).forEach(function(d){ teeth[d[0]].furc = d[1]; });
+    (cfg.missing || []).forEach(function(id){
+      teeth[id].status = "missing";
+      teeth[id].mob = "0";
+      teeth[id].furc = "0";
+      teeth[id].sites.forEach(function(site){ site.pd = ""; site.rec = ""; site.bop = false; });
+    });
+
+    state.teeth = teeth;
+    state.ui.recession = !!cfg.rec;
+    state.meta.patient = (state.lang === "ar" ? "حالة تجريبية — " : "Demo case — ") + "Stage " + key;
+    state.meta.file = "DEMO-" + key;
+    state.meta.notes = t("demoNote");
+
+    document.getElementById("chk-rec").checked = state.ui.recession;
+    document.body.classList.toggle("show-rec", state.ui.recession);
+    document.getElementById("c-age").value = cfg.age;
+    document.getElementById("c-lost").value = cfg.lost;
+    document.getElementById("c-rbl").value = cfg.rbl;
+    document.getElementById("c-smoke").value = cfg.smoke;
+    document.getElementById("c-dm").value = cfg.dm;
+    readClassifyFields();
+
+    syncMetaFields();
+    buildChart();
+    updateAll(false);
+    const box = document.getElementById("classify");
+    box.hidden = false;
+    renderClassification();
+    box.scrollIntoView({behavior:"smooth", block:"nearest"});
+    toast(t("demoLoaded") + " — " + t("demoStage" + key));
+    return key;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* chart build                                                         */
+  /* ------------------------------------------------------------------ */
+  function toothType(id){
+    const d = Number(id[1]);
+    if(d >= 6) return "molar";
+    if(d === 5 || d === 4) return "premolar";
+    if(d === 3) return "canine";
+    return "incisor";
+  }
+  const GLYPHS = {
+    incisor:"M7 3h10l-1 11q-1 9-4 9t-4-9z",
+    canine:"M7 3h10l-2 11-3 9-3-9z",
+    premolar:"M6 4q6-3 12 0l-2 10-4 9-4-9z",
+    molar:"M5 5q7-4 14 0l-2 9q-1 4-3 4l-2 5-2-5q-3 0-4-4z"
+  };
+
+  function siteHTML(id, idx){
+    const s = SITES[idx];
+    const showLabel = state.ui.labels;
+    const long = SITE_LONG[state.lang === "en" ? "en" : "ar"][s];
+    const sep = state.lang === "en" ? " " : "، ";
+    return '<div class="site">' +
+      '<input class="pd" data-t="'+id+'" data-s="'+idx+'" inputmode="numeric" maxlength="2" list="pd-list" aria-label="'+id+sep+long+sep+t("pd")+'" title="'+id+' '+s+'">' +
+      '<input class="rec" data-t="'+id+'" data-s="'+idx+'" inputmode="numeric" maxlength="2" aria-label="'+id+sep+long+sep+t("rec")+'" title="'+id+' '+s+' '+t("rec")+'">' +
+      '<button class="bop" type="button" data-t="'+id+'" data-s="'+idx+'" aria-pressed="false" aria-label="'+id+sep+long+sep+t("legBop")+'" title="'+s+' '+t("legBop")+'"></button>' +
+      (showLabel ? '<span class="slabel" style="font-size:9px;color:#98a2b3;line-height:1">'+s+'</span>' : '') +
+      '</div>';
+  }
+
+  function toothHTML(id){
+    const th = state.teeth[id];
+    const lower = ARCHES.lower.indexOf(id) !== -1;
+    const cls = "tooth" + (th.status === "missing" ? " missing" : "") + (th.status === "implant" ? " implant" : "");
+    const glyph = '<svg class="glyph" viewBox="0 0 24 28" aria-hidden="true"'+(lower ? ' style="transform:scaleY(-1)"' : '')+'><path d="'+GLYPHS[toothType(id)]+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    return '<div class="'+cls+'" data-tooth="'+id+'">' +
+      '<div class="tnum">'+id+'</div>' +
+      '<div class="sites">' + [0,1,2].map(function(i){return siteHTML(id,i);}).join("") + '</div>' +
+      '<div class="mid">' + glyph +
+        '<select class="minisel mob" data-t="'+id+'" aria-label="'+id+' '+t("mob")+'" title="'+t("mob")+'">' +
+          ["0","I","II","III"].map(function(v){return '<option value="'+v+'"'+(th.mob===v?" selected":"")+'>'+t("mobShort")+' '+v+'</option>';}).join("") +
+        '</select>' +
+        '<select class="minisel furc" data-t="'+id+'" aria-label="'+id+' '+t("furc")+'" title="'+t("furc")+'">' +
+          ["0","I","II","III"].map(function(v){return '<option value="'+v+'"'+(th.furc===v?" selected":"")+'>'+t("furcShort")+' '+v+'</option>';}).join("") +
+        '</select>' +
+      '</div>' +
+      '<div class="sites">' + [3,4,5].map(function(i){return siteHTML(id,i);}).join("") + '</div>' +
+      '<select class="minisel stsel" data-t="'+id+'" aria-label="'+id+' '+t("status")+'" title="'+t("status")+'">' +
+        '<option value="present"'+(th.status==="present"?" selected":"")+'>'+t("stPresent")+'</option>' +
+        '<option value="missing"'+(th.status==="missing"?" selected":"")+'>'+t("stMissing")+'</option>' +
+        '<option value="implant"'+(th.status==="implant"?" selected":"")+'>'+t("stImplant")+'</option>' +
+      '</select>' +
+    '</div>';
+  }
+
+  function buildChart(){
+    ensureTeeth();
+    const upper = ARCHES.upper, lower = ARCHES.lower;
+    document.getElementById("teeth-upper").innerHTML =
+      '<div class="teeth">'+upper.slice(0,8).map(toothHTML).join("")+'</div>' +
+      '<div class="teeth">'+upper.slice(8).map(toothHTML).join("")+'</div>';
+    document.getElementById("teeth-lower").innerHTML =
+      '<div class="teeth">'+lower.slice(0,8).map(toothHTML).join("")+'</div>' +
+      '<div class="teeth">'+lower.slice(8).map(toothHTML).join("")+'</div>';
+    paintValues();
+    applyArchFilter();
+  }
+
+  function paintValues(){
+    document.querySelectorAll(".tooth").forEach(function(el){
+      const id = el.getAttribute("data-tooth");
+      const t = state.teeth[id];
+      el.classList.toggle("missing", t.status === "missing");
+      el.classList.toggle("implant", t.status === "implant");
+      el.querySelectorAll(".site").forEach(function(site, idx){
+        const s = t.sites[idx];
+        const pd = site.querySelector(".pd");
+        const rec = site.querySelector(".rec");
+        const bop = site.querySelector(".bop");
+        pd.value = s.pd;
+        rec.value = s.rec;
+        bop.setAttribute("aria-pressed", s.bop ? "true" : "false");
+        const v = num(s.pd);
+        pd.classList.toggle("deep", v === 4);
+        pd.classList.toggle("five", v === 5);
+        pd.classList.toggle("crit", v !== null && v >= 6);
+      });
+      const mob = el.querySelector(".mob");
+      const furc = el.querySelector(".furc");
+      const st = el.querySelector(".stsel");
+      if(mob) mob.value = t.mob;
+      if(furc) furc.value = t.furc;
+      if(st) st.value = t.status;
+      el.querySelectorAll(".site input").forEach(function(inp){
+        inp.disabled = t.status === "missing";
+      });
+      el.querySelectorAll(".bop").forEach(function(btn){
+        btn.disabled = t.status === "missing";
+      });
+      [mob, furc].forEach(function(sel){
+        if(sel) sel.disabled = t.status === "missing";
+      });
+    });
+  }
+
+  function applyArchFilter(){
+    const mode = state.meta.arch || "both";
+    document.getElementById("arch-upper").style.display = (mode === "lower") ? "none" : "";
+    document.getElementById("arch-lower").style.display = (mode === "upper") ? "none" : "";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* summary                                                             */
+  /* ------------------------------------------------------------------ */
+  /* naturalOnly: skip implants, so the 2017 classification is never driven by
+     an implant site (peri-implant conditions are outside that framework). */
+  function compute(naturalOnly){
+    let sites = 0, pdSum = 0, bop = 0, ge4 = 0, ge5 = 0, ge6 = 0;
+    let maxPd = {v:-1, id:"", site:"", idx:-1};
+    let maxCal = {v:-1, id:"", site:"", idx:-1};
+    let present = 0, missing = 0, implants = 0, teethQualified = 0;
+    Object.keys(state.teeth).forEach(function(id){
+      const t = state.teeth[id];
+      if(t.status === "missing"){ missing++; return; }
+      present++;
+      if(t.status === "implant") implants++;
+      if(naturalOnly && t.status === "implant") return;
+      let qualifies = false;
+      t.sites.forEach(function(s, idx){
+        const pd = num(s.pd);
+        if(pd === null) return;
+        qualifies = true;
+        sites++;
+        pdSum += pd;
+        if(pd >= 4) ge4++;
+        if(pd >= 5) ge5++;
+        if(pd >= 6) ge6++;
+        if(s.bop) bop++;
+        if(pd > maxPd.v) maxPd = {v:pd, id:id, site:SITES[idx], idx:idx};
+        const cal = pd + (num(s.rec) || 0);
+        if(cal > maxCal.v) maxCal = {v:cal, id:id, site:SITES[idx], idx:idx};
+      });
+      if(qualifies) teethQualified++;
+    });
+    return {
+      sites:sites, bop:bop, ge4:ge4, ge5:ge5, ge6:ge6,
+      meanPd: sites ? pdSum/sites : 0,
+      bopPct: sites ? (bop/sites)*100 : 0,
+      maxPd:maxPd, maxCal:maxCal,
+      present:present, missing:missing, implants:implants, teethQualified:teethQualified
+    };
+  }
+
+  function renderSummary(){
+    const c = compute();
+    const p = tpairs();
+    const box = document.getElementById("summary");
+    if(c.sites === 0){
+      box.innerHTML = '<span class="chip"><span>'+t("noData")+'</span></span>';
+      return;
+    }
+    const chip = function(cls,label,val,sub){
+      return '<span class="chip '+cls+'"><span>'+label+'</span><b>'+val+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</span>';
+    };
+    const parts = [];
+    parts.push(chip(c.bopPct >= 25 ? "hot" : "", p.bop, c.bopPct.toFixed(0)+"%", "("+c.bop+"/"+c.sites+")"));
+    parts.push(chip("", p.meanPd, c.meanPd.toFixed(1), t("mm")));
+    parts.push(chip(c.ge4 >= 10 ? "warm" : "", p.deep4, c.ge4));
+    parts.push(chip(c.ge5 > 0 ? "warm" : "", p.deep5, c.ge5));
+    parts.push(chip(c.ge6 > 0 ? "hot" : "", p.deep6, c.ge6));
+    parts.push(chip("", p.maxPd, c.maxPd.v+" "+t("mm"), c.maxPd.id+"-"+c.maxPd.site));
+    parts.push(chip("", p.maxCal, c.maxCal.v+" "+t("mm"), c.maxCal.id+"-"+c.maxCal.site));
+    parts.push(chip("", p.present, c.present, c.missing ? "(" + c.missing + " " + p.missing + ")" : ""));
+    if(c.implants) parts.push(chip("", p.implant, c.implants));
+    box.innerHTML = parts.join("");
+  }
+
+  function summarySentence(){
+    const c = compute();
+    if(c.sites === 0) return t("noData");
+    if(state.lang === "ar"){
+      return "مخطط دواعم: " + c.present + " أسنان حاضرة، نزف " + c.bopPct.toFixed(0) + "% من " + c.sites +
+        " موقعاً، متوسط عمق الجيب " + c.meanPd.toFixed(1) + " مم، أعمق جيب " + c.maxPd.v + " مم عند " +
+        c.maxPd.id + "-" + c.maxPd.site + "، أعلى مستوى التصاق " + c.maxCal.v + " مم عند " + c.maxCal.id + "-" + c.maxCal.site + ".";
+    }
+    return "Perio chart: " + c.present + " teeth, BOP " + c.bopPct.toFixed(0) + "% of " + c.sites +
+      " sites, mean PD " + c.meanPd.toFixed(1) + " mm, deepest " + c.maxPd.v + " mm at " +
+      c.maxPd.id + "-" + c.maxPd.site + ", worst CAL " + c.maxCal.v + " mm at " + c.maxCal.id + "-" + c.maxCal.site + ".";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* classification                                                      */
+  /* ------------------------------------------------------------------ */
+  /* 2017 framework (Tonetti 2018 / Papapanou 2018).
+     Stage severity: CAL 1-2 = I, 3-4 = II, >=5 = III.
+     RBL >=15% / >=33% raises to at least II / III.
+     Tooth loss due to periodontitis: 1-4 teeth = at least III, >=5 = IV.
+     Stage IV also needs complex rehabilitation; the only proxy recorded here is
+     secondary occlusal trauma (mobility >= II in two or more teeth), applied only
+     on top of Stage III. Furcation II/III and PD >=6 mm are Stage III criteria
+     and never raise the stage to IV. */
+  function stageOf(cal, rbl, lost, rehab){
+    let stage = 0;
+    if(cal >= 5) stage = 3;
+    else if(cal >= 3) stage = 2;
+    else if(cal >= 1) stage = 1;
+    if(rbl >= 33 && stage < 3) stage = 3;
+    else if(rbl >= 15 && stage < 2) stage = 2;
+    if(lost >= 5) stage = 4;
+    else if(lost >= 1 && stage < 3) stage = 3;
+    if(stage === 3 && rehab) stage = 4;
+    return stage;
+  }
+
+  /* Grade from RBL%/age; then the 2017 grade modifiers set a floor, never a
+     deduction: <10 cigarettes/day or HbA1c <7.0% -> at least B, >=10/day or
+     HbA1c >=7.0% -> C. Age under 18 is not graded (ratio unreliable). */
+  function gradeOf(rbl, age, smoke, dm){
+    if(!(age >= 18)) return null;
+    const ratio = rbl / age;
+    let g = ratio < 0.25 ? 0 : (ratio <= 1.0 ? 1 : 2);
+    if(smoke === "heavy" || dm === "poor") g = 2;
+    else if(smoke === "light" || dm === "ok") g = Math.max(g, 1);
+    return Math.min(2, g);
+  }
+
+  function evaluateClassification(){
+    const c = compute();
+    const nat = compute(true);
+    const age = num(document.getElementById("c-age").value);
+    const lost = num(document.getElementById("c-lost").value) || 0;
+    const rbl = num(document.getElementById("c-rbl").value);
+    const smoke = document.getElementById("c-smoke").value;
+    const dm = document.getElementById("c-dm").value;
+    if(c.maxCal.v < 0){
+      return {stage:null, grade:null, maxCal:-1, reasons:[], missing:"cal"};
+    }
+    if(nat.sites === 0){
+      return {stage:null, grade:null, maxCal:-1, reasons:[], missing:"natural"};
+    }
+    let furc = false, rehabTeeth = 0;
+    Object.keys(state.teeth).forEach(function(id){
+      const tt = state.teeth[id];
+      if(tt.status === "missing" || tt.status === "implant") return;
+      if(tt.furc === "II" || tt.furc === "III") furc = true;
+      if(tt.mob === "II" || tt.mob === "III") rehabTeeth++;
+    });
+    if(nat.maxPd.v >= 6) furc = true; /* PD >= 6 mm is a Stage III criterion */
+    const rehab = rehabTeeth >= 2;
+    const stage = stageOf(nat.maxCal.v, rbl || 0, lost, rehab);
+    const grade = gradeOf(rbl || 0, age, smoke, dm);
+    const reasons = [];
+    reasons.push(t("reasonCal").replace("{v}", nat.maxCal.v));
+    if(rbl !== null) reasons.push(t("reasonRbl").replace("{v}", rbl));
+    if(lost) reasons.push(t("reasonLost").replace("{n}", lost));
+    if(furc && stage >= 3) reasons.push(t("reasonComplex"));
+    if(rehab && stage === 4) reasons.push(t("reasonRehab"));
+    if(lost >= 1 && stage >= 3 && nat.maxCal.v < 3) reasons.push(t("reasonMismatch"));
+    if(grade !== null){
+      reasons.push(t("reasonRatio").replace("{v}", ((rbl||0)/age).toFixed(2)));
+      if(smoke === "heavy") reasons.push(t("reasonSmoke"));
+      else if(smoke === "light") reasons.push(t("reasonSmokeLight"));
+      if(dm === "poor") reasons.push(t("reasonDm"));
+      else if(dm === "ok") reasons.push(t("reasonDmOk"));
+    }
+    return {stage:stage, grade:grade, maxCal:nat.maxCal.v, reasons:reasons,
+            rbl:rbl, age:age, lost:lost, complex:rehab, furc:furc,
+            missing: grade === null ? (rbl === null ? "rbl" : "age") : null};
+  }
+
+  function renderClassification(){
+    const r = evaluateClassification();
+    const out = document.getElementById("cresult");
+    const stageNames = ["stageNone", "stageI", "stageII", "stageIII", "stageIV"];
+    if(r.missing === "cal"){
+      out.innerHTML = '<div class="grade">—</div><p class="note">'+t("needCal")+'</p>';
+      return;
+    }
+    if(r.missing === "natural"){
+      out.innerHTML = '<div class="grade">—</div><p class="note">'+t("needNatural")+'</p>';
+      return;
+    }
+    const stageTxt = r.stage !== null ? t(stageNames[r.stage]) : "—";
+    const gradeTxt = r.grade !== null ? t(["gradeA","gradeB","gradeC"][r.grade]) : null;
+    out.innerHTML =
+      '<div class="grade">' + stageTxt + (gradeTxt ? ' · ' + gradeTxt : '') + '</div>' +
+      '<ul>' + r.reasons.map(function(x){return "<li>"+x+"</li>";}).join("") + '</ul>' +
+      (r.grade === null ? '<p class="note">'+t(r.missing === "age" ? "needAge" : "needRbl")+'</p>' : '');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* cumulative register                                                 */
+  /* ------------------------------------------------------------------ */
+  const REGISTER_KEY = "openperio.register.v1";
+  let register = [];
+
+  function loadRegister(){
+    try{
+      const raw = localStorage.getItem(REGISTER_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      register = Array.isArray(parsed) ? parsed : [];
+    }catch(err){ register = []; }
+  }
+
+  function saveRegister(){
+    try{ localStorage.setItem(REGISTER_KEY, JSON.stringify(register)); }catch(err){}
+    renderRegister();
+  }
+
+  function renderRegister(){
+    const count = document.getElementById("register-count");
+    const list = document.getElementById("register-list");
+    if(!count || !list) return;
+    count.textContent = String(register.length);
+    count.hidden = register.length === 0;
+    list.setAttribute("data-empty", t("registerEmpty"));
+    if(!register.length){ list.innerHTML = ""; return; }
+    list.innerHTML = register.slice().reverse().map(function(v){
+      const label = (v.patient || "—") + " · " + (v.date || "—");
+      return '<div class="regitem"><b>' + label.replace(/[<>&]/g, "") + '</b>' +
+        '<span>' + v.rows.length + " " + t("rows") + '</span>' +
+        '<button type="button" data-id="' + v.id + '" aria-label="remove">×</button></div>';
+    }).join("");
+  }
+
+  function addVisitToRegister(){
+    const rows = visitRows();
+    register.push({
+      id: String(Date.now()) + Math.random().toString(36).slice(2, 7),
+      savedAt: new Date().toISOString(),
+      date: state.meta.date || "",
+      patient: state.meta.patient || "",
+      file: state.meta.file || "",
+      examiner: state.meta.examiner || "",
+      rows: rows
+    });
+    saveRegister();
+    toast(t("registerAdded"));
+  }
+
+  function registerCSV(){
+    const rows = [];
+    register.forEach(function(v){ rows.push.apply(rows, v.rows); });
+    return rowsToCSV(rows);
+  }
+
+  function clearRegister(){
+    register = [];
+    try{ localStorage.removeItem(REGISTER_KEY); }catch(err){}
+    renderRegister();
+    toast(t("registerCleared"));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* events                                                              */
+  /* ------------------------------------------------------------------ */
+  function onChartInput(e){
+    const el = e.target;
+    const id = el.getAttribute("data-t");
+    if(!id) return;
+    const tooth = state.teeth[id];
+    if(!tooth) return;
+    if(el.classList.contains("pd") || el.classList.contains("rec")){
+      const idx = Number(el.getAttribute("data-s"));
+      const kind = el.classList.contains("pd") ? "pd" : "rec";
+      const v = el.value.replace(/[^\d]/g,"").slice(0,2);
+      el.value = v;
+      tooth.sites[idx][kind] = v;
+      const pdv = num(kind === "pd" ? v : tooth.sites[idx].pd);
+      if(kind === "pd"){
+        el.classList.toggle("deep", pdv === 4);
+        el.classList.toggle("five", pdv === 5);
+        el.classList.toggle("crit", pdv !== null && pdv >= 6);
+      }
+      updateAll(false);
+    }
+  }
+
+  function onChartClick(e){
+    const b = e.target.closest(".bop");
+    if(!b) return;
+    const id = b.getAttribute("data-t");
+    const idx = Number(b.getAttribute("data-s"));
+    const s = state.teeth[id].sites[idx];
+    s.bop = !s.bop;
+    b.setAttribute("aria-pressed", s.bop ? "true" : "false");
+    updateAll(false);
+  }
+
+  /* A tooth marked missing has no pockets to chart or export: its six sites,
+     mobility and furcation are dropped, so stale numbers cannot reach the
+     summary, the classification or the CSV. */
+  function clearToothData(tooth){
+    let had = false;
+    tooth.sites.forEach(function(s){
+      if(s.pd !== "" || s.rec !== "" || s.bop) had = true;
+      s.pd = ""; s.rec = ""; s.bop = false;
+    });
+    if(tooth.mob !== "0" || tooth.furc !== "0") had = true;
+    tooth.mob = "0"; tooth.furc = "0";
+    if(had) toast(t("toothCleared"));
+  }
+
+  function onChartChange(e){
+    const el = e.target;
+    const id = el.getAttribute("data-t");
+    if(!id) return;
+    const tooth = state.teeth[id];
+    if(el.classList.contains("mob")) tooth.mob = el.value;
+    else if(el.classList.contains("furc")) tooth.furc = el.value;
+    else if(el.classList.contains("stsel")){
+      tooth.status = el.value;
+      if(tooth.status === "missing") clearToothData(tooth);
+      paintValues();
+    }
+    updateAll(false);
+  }
+
+  function updateAll(rerender){
+    if(rerender) paintValues();
+    renderSummary();
+    if(!document.getElementById("classify").hidden) renderClassification();
+    persist();
+  }
+
+  function persist(){
+    try{
+      const payload = {v:1, meta:state.meta, ui:state.ui, cls:state.cls, teeth:state.teeth, lang:state.lang, at:new Date().toISOString()};
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }catch(err){ /* storage may be blocked; ignore */ }
+  }
+
+  function restore(){
+    let raw = null;
+    try{ raw = localStorage.getItem(STORAGE_KEY); }catch(err){ return false; }
+    if(!raw) return false;
+    try{
+      const p = JSON.parse(raw);
+      if(!p || p.v !== 1) return false;
+      state.meta = Object.assign(state.meta, p.meta || {});
+      state.ui = Object.assign(state.ui, p.ui || {});
+      state.cls = Object.assign(state.cls, p.cls || {});
+      state.teeth = p.teeth || {};
+      state.lang = p.lang === "en" ? "en" : "ar";
+      ensureTeeth();
+      return true;
+    }catch(err){ return false; }
+  }
+
+  function bindMeta(){
+    ["patient","file","date","examiner","notes"].forEach(function(k){
+      const el = document.getElementById("m-" + k);
+      if(!el) return;
+      el.value = state.meta[k] || "";
+      el.addEventListener("input", function(){
+        state.meta[k] = el.value;
+        persist();
+      });
+    });
+    const arch = document.getElementById("m-arch");
+    arch.value = state.meta.arch || "both";
+    arch.addEventListener("change", function(){
+      state.meta.arch = arch.value;
+      applyArchFilter();
+      persist();
+    });
+  }
+
+  function syncMetaFields(){
+    ["patient","file","date","examiner","notes"].forEach(function(k){
+      const el = document.getElementById("m-" + k);
+      if(el) el.value = state.meta[k] || "";
+    });
+    document.getElementById("m-arch").value = state.meta.arch || "both";
+  }
+
+  /* The classification inputs are part of the record: they are kept in state so
+     a reload, a saved JSON file or a demo case restores the same stage and grade. */
+  const CLS_FIELDS = {age:"c-age", lost:"c-lost", rbl:"c-rbl", smoke:"c-smoke", dm:"c-dm"};
+
+  function syncClassifyFields(){
+    Object.keys(CLS_FIELDS).forEach(function(k){
+      const el = document.getElementById(CLS_FIELDS[k]);
+      if(!el) return;
+      const v = state.cls[k];
+      el.value = (v === null || v === undefined) ? "" : String(v);
+    });
+  }
+
+  function readClassifyFields(){
+    Object.keys(CLS_FIELDS).forEach(function(k){
+      const el = document.getElementById(CLS_FIELDS[k]);
+      if(el) state.cls[k] = el.value;
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* files                                                               */
+  /* ------------------------------------------------------------------ */
+  function download(name, text, type){
+    const blob = new Blob([text], {type: type || "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 800);
+  }
+
+  function statusOf(tooth){
+    if(tooth.status === "implant") return "implant";
+    if(tooth.status === "missing") return "missing";
+    return "present";
+  }
+
+  const CSV_HEAD = ["date","patient","file","examiner","tooth","status","site","pd_mm","recession_mm","cal_mm","bop"];
+
+  function csvEscape(v){
+    const str = String(v == null ? "" : v);
+    return /[",\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+  }
+
+  function visitRows(){
+    const rows = [];
+    const order = ARCHES.upper.concat(ARCHES.lower);
+    order.forEach(function(id){
+      const tth = state.teeth[id] || blankTooth();
+      const status = statusOf(tth);
+      if(status === "missing"){
+        rows.push([state.meta.date, state.meta.patient, state.meta.file, state.meta.examiner,
+          id, status, "", "", "", "", ""]);
+        return;
+      }
+      let wrote = false;
+      tth.sites.forEach(function(site, i){
+        if(site.pd === "" && site.rec === "" && !site.bop) return;
+        const pd = num(site.pd), rc = num(site.rec);
+        rows.push([state.meta.date, state.meta.patient, state.meta.file, state.meta.examiner,
+          id, status, SITES[i],
+          pd === null ? "" : pd,
+          rc === null ? "" : rc,
+          pd === null ? "" : pd + (rc || 0),
+          site.bop ? 1 : 0]);
+        wrote = true;
+      });
+      if(!wrote){
+        rows.push([state.meta.date, state.meta.patient, state.meta.file, state.meta.examiner,
+          id, status, "", "", "", "", ""]);
+      }
+    });
+    return rows;
+  }
+
+  function rowsToCSV(rows){
+    return "\ufeff" + [CSV_HEAD].concat(rows).map(function(r){return r.map(csvEscape).join(",");}).join("\r\n");
+  }
+
+  function buildCSV(){
+    return rowsToCSV(visitRows());
+  }
+
+  function csv(){
+    download("openperio-" + (state.meta.date || todayISO()) + ".csv", buildCSV(), "text/csv;charset=utf-8");
+  }
+
+  function buildJSON(){
+    return JSON.stringify({v:1, meta:state.meta, ui:state.ui, cls:state.cls, teeth:state.teeth, lang:state.lang}, null, 2);
+  }
+
+  function applyImport(text){
+    const p = JSON.parse(text);
+    if(!p || typeof p !== "object" || !p.teeth) throw new Error("bad file");
+    state.meta = Object.assign({patient:"",file:"",date:"",examiner:"",notes:"",arch:"both"}, p.meta || {});
+    state.ui = Object.assign({recession:false, labels:false}, p.ui || {});
+    state.cls = Object.assign({age:"",lost:"",rbl:"",smoke:"none",dm:"none"}, p.cls || {});
+    state.teeth = p.teeth;
+    if(p.lang === "en" || p.lang === "ar") state.lang = p.lang;
+    ensureTeeth();
+    syncMetaFields();
+    syncClassifyFields();
+    setLang(state.lang);
+    return true;
+  }
+
+  function deleteLocalData(){
+    state.teeth = {};
+    ensureTeeth();
+    state.meta = {patient:"", file:"", date:todayISO(), examiner:"", notes:"", arch:"both"};
+    state.ui = {recession:false, labels:false};
+    state.cls = {age:"", lost:"", rbl:"", smoke:"none", dm:"none"};
+    register = [];
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(err){}
+    try{ localStorage.removeItem(REGISTER_KEY); }catch(err){}
+    renderRegister();
+    syncMetaFields();
+    document.getElementById("chk-rec").checked = false;
+    document.getElementById("chk-labels").checked = false;
+    document.getElementById("m-example").value = "";
+    document.body.classList.remove("show-rec");
+    syncClassifyFields();
+    const res = document.getElementById("cresult");
+    if(res) res.innerHTML = "";
+    buildChart();
+    renderSummary();
+    if(!document.getElementById("classify").hidden) renderClassification();
+  }
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ el.classList.remove("on"); }, 1800);
+  }
+
+  let clearArmed = false;
+  function bindActions(){
+    const registerModal = document.getElementById("register-modal");
+    document.getElementById("btn-register").addEventListener("click", function(){
+      renderRegister();
+      registerModal.hidden = false;
+    });
+    document.getElementById("register-close").addEventListener("click", function(){ registerModal.hidden = true; });
+    registerModal.addEventListener("click", function(e){
+      if(e.target === registerModal) registerModal.hidden = true;
+      const rm = e.target.closest("button[data-id]");
+      if(rm){
+        register = register.filter(function(v){ return v.id !== rm.getAttribute("data-id"); });
+        saveRegister();
+      }
+    });
+    document.getElementById("register-add").addEventListener("click", function(){
+      addVisitToRegister();
+      renderRegister();
+    });
+    document.getElementById("register-export").addEventListener("click", function(){
+      if(!register.length){ toast(t("registerEmpty")); return; }
+      download("openperio-register-" + todayISO() + ".csv", registerCSV(), "text/csv;charset=utf-8");
+      toast(t("csvDone"));
+    });
+    const regClear = document.getElementById("register-clear");
+    let regArmed = false;
+    regClear.addEventListener("click", function(){
+      if(!regArmed){
+        regArmed = true;
+        regClear.textContent = t("confirmClear");
+        setTimeout(function(){ regArmed = false; regClear.textContent = t("registerClear"); }, 3500);
+        return;
+      }
+      regArmed = false;
+      regClear.textContent = t("registerClear");
+      clearRegister();
+    });
+
+    const exampleSelect = document.getElementById("m-example");
+    exampleSelect.addEventListener("change", function(){
+      const key = exampleSelect.value;
+      if(!key) return;
+      loadDemo(key);
+      exampleSelect.value = "";
+    });
+
+    const refs = document.getElementById("refs");
+    const privacy = document.getElementById("privacy");
+    document.getElementById("btn-refs").addEventListener("click", function(){ refs.hidden = false; });
+    document.getElementById("btn-privacy").addEventListener("click", function(){ privacy.hidden = false; });
+    document.getElementById("refs-close").addEventListener("click", function(){ refs.hidden = true; });
+    document.getElementById("privacy-close").addEventListener("click", function(){ privacy.hidden = true; });
+    [refs, privacy].forEach(function(m){
+      m.addEventListener("click", function(e){ if(e.target === m) m.hidden = true; });
+    });
+
+    const delBtn = document.getElementById("btn-delete-local");
+    let delArmed = false;
+    delBtn.addEventListener("click", function(){
+      if(!delArmed){
+        delArmed = true;
+        const original = delBtn.textContent;
+        delBtn.textContent = t("confirmClear");
+        setTimeout(function(){
+          delArmed = false;
+          delBtn.textContent = t("deleteLocal");
+        }, 3500);
+        return;
+      }
+      delArmed = false;
+      delBtn.textContent = t("deleteLocal");
+      deleteLocalData();
+      privacy.hidden = true;
+      toast(t("deleted"));
+    });
+
+    document.getElementById("btn-classify").addEventListener("click", function(){
+      const box = document.getElementById("classify");
+      box.hidden = !box.hidden;
+      if(!box.hidden){ renderClassification(); box.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+    });
+    let printOpenedClassify = false;
+    window.addEventListener("beforeprint", function(){
+      /* The printed record is chart + classification, so a case with
+         measurements opens the classification block for printing even when it
+         is collapsed on screen; afterprint puts the screen back. */
+      const box = document.getElementById("classify");
+      if(!box.hidden){
+        renderClassification();
+      } else if(compute().sites > 0){
+        box.hidden = false;
+        printOpenedClassify = true;
+        renderClassification();
+      }
+      const bits = [];
+      if(state.meta.patient) bits.push(t("patientOnCopy") + ": " + state.meta.patient);
+      if(state.meta.file) bits.push(t("file") + ": " + state.meta.file);
+      if(state.meta.date) bits.push(t("date") + ": " + state.meta.date);
+      if(state.meta.examiner) bits.push(t("examiner") + ": " + state.meta.examiner);
+      document.getElementById("print-meta").textContent = bits.join("   ·   ");
+    });
+    window.addEventListener("afterprint", function(){
+      if(printOpenedClassify){
+        document.getElementById("classify").hidden = true;
+        printOpenedClassify = false;
+      }
+    });
+    document.getElementById("btn-print").addEventListener("click", function(){
+      window.print();
+    });
+    document.getElementById("btn-save").addEventListener("click", function(){
+      download("openperio-" + (state.meta.date || todayISO()) + ".json", buildJSON(), "application/json");
+      toast(t("saved"));
+    });
+    document.getElementById("btn-open").addEventListener("click", function(){
+      document.getElementById("file-input").click();
+    });
+    document.getElementById("file-input").addEventListener("change", function(e){
+      const f = e.target.files[0];
+      if(!f) return;
+      const rd = new FileReader();
+      rd.onload = function(){
+        try{
+          applyImport(String(rd.result));
+          toast(t("loaded"));
+        }catch(err){ toast(t("importFailed")); }
+      };
+      rd.readAsText(f);
+      e.target.value = "";
+    });
+    document.getElementById("btn-csv").addEventListener("click", function(){ csv(); toast(t("csvDone")); });
+
+    const clearBtn = document.getElementById("btn-clear");
+    clearBtn.addEventListener("click", function(){
+      if(!clearArmed){
+        clearArmed = true;
+        clearBtn.textContent = t("confirmClear");
+        setTimeout(function(){ clearArmed = false; clearBtn.textContent = t("clear"); }, 3500);
+        return;
+      }
+      clearArmed = false;
+      clearBtn.textContent = t("clear");
+      state.teeth = {};
+      ensureTeeth();
+      buildChart();
+      renderSummary();
+      persist();
+      toast(t("cleared"));
+    });
+
+    document.getElementById("chk-rec").addEventListener("change", function(e){
+      state.ui.recession = e.target.checked;
+      document.body.classList.toggle("show-rec", state.ui.recession);
+      persist();
+    });
+    document.getElementById("chk-labels").addEventListener("change", function(e){
+      state.ui.labels = e.target.checked;
+      buildChart();
+      persist();
+    });
+
+    document.getElementById("btn-help").addEventListener("click", function(){
+      document.getElementById("help").hidden = false;
+    });
+    document.getElementById("help-close").addEventListener("click", function(){
+      document.getElementById("help").hidden = true;
+    });
+    document.getElementById("help").addEventListener("click", function(e){
+      if(e.target.id === "help") e.currentTarget.hidden = true;
+    });
+
+    document.getElementById("btn-lang").addEventListener("click", function(){
+      setLang(state.lang === "ar" ? "en" : "ar");
+    });
+
+    ["c-age","c-lost","c-rbl"].forEach(function(id){
+      document.getElementById(id).addEventListener("input", function(){
+        readClassifyFields(); renderClassification(); persist();
+      });
+    });
+    ["c-smoke","c-dm"].forEach(function(id){
+      document.getElementById(id).addEventListener("change", function(){
+        readClassifyFields(); renderClassification(); persist();
+      });
+    });
+
+    // Enter moves to the next clinical input
+    document.addEventListener("keydown", function(e){
+      if(e.key !== "Enter") return;
+      const el = document.activeElement;
+      if(!el || !el.classList || !(el.classList.contains("pd") || el.classList.contains("rec"))) return;
+      e.preventDefault();
+      const all = Array.prototype.slice.call(document.querySelectorAll(".site input:not([disabled])"))
+        .filter(function(n){ return n.offsetParent !== null; });
+      const i = all.indexOf(el);
+      if(i >= 0 && all[i+1]) all[i+1].focus();
+      else if(i === all.length - 1) el.blur();
+    });
+  }
+
+  function setLang(lang){
+    state.lang = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.getElementById("btn-lang").textContent = lang === "ar" ? "EN" : "عربي";
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      const k = el.getAttribute("data-i18n");
+      const v = t(k);
+      if(typeof v === "string") el.textContent = v;
+    });
+    document.getElementById("btn-clear").textContent = t("clear");
+    document.getElementById("chk-rec").checked = !!state.ui.recession;
+    document.getElementById("chk-labels").checked = !!state.ui.labels;
+    document.body.classList.toggle("show-rec", !!state.ui.recession);
+    buildChart();
+    renderSummary();
+    if(!document.getElementById("classify").hidden) renderClassification();
+    renderRegister();
+    persist();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* boot                                                                */
+  /* ------------------------------------------------------------------ */
+  function boot(){
+    const restored = restore();
+    ensureTeeth();
+    if(!state.meta.date) state.meta.date = todayISO();
+    document.getElementById("chk-rec").checked = !!state.ui.recession;
+    document.getElementById("chk-labels").checked = !!state.ui.labels;
+    document.body.classList.toggle("show-rec", !!state.ui.recession);
+    loadRegister();
+    bindMeta();
+    syncMetaFields();
+    syncClassifyFields();
+    setLang(state.lang);
+    renderRegister();
+    bindActions();
+
+    const chart = document.getElementById("charts");
+    chart.addEventListener("input", onChartInput);
+    chart.addEventListener("click", onChartClick);
+    chart.addEventListener("change", onChartChange);
+    clampInputs();
+    renderSummary();
+    if(restored) toast(t("loaded"));
+  }
+
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+
+  /* Public API for tests and integrations (no UI side effects). */
+  window.OpenPerio = {
+    version: "0.3.0",
+    stageOf: stageOf,
+    gradeOf: gradeOf,
+    compute: compute,
+    classify: evaluateClassification,
+    countSites: function(){ return compute().sites; },
+    loadExample: function(key){
+      const result = loadDemo(key);
+      return result ? compute() : null;
+    },
+    snapshot: function(){ return JSON.parse(buildJSON()); },
+    importJSON: applyImport,
+    csvText: buildCSV,
+    addVisit: addVisitToRegister,
+    registerCSV: registerCSV,
+    clearRegister: clearRegister,
+    registerCount: function(){ return register.length; },
+    clearLocal: deleteLocalData
+  };
+})();
+</script>
+</body>
+</html>

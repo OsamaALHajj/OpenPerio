@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in OpenPerio does not work as described
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste patient data** — no names, file numbers, dates of birth or chart exports. Use the built-in demo cases instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: A clear description of the problem, including the exact numbers you entered.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open index.html
+        2. Choose "Clinical examples → Stage III"
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131 on Windows 11 / Safari 17 on iPhone
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenPerio version
+      description: Shown in CHANGELOG.md and in the page source as `OpenPerio.version`.
+      placeholder: 0.2.6
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or notes
+      description: Screenshots of the chart are welcome if they contain no patient identifiers.
+    validations:
+      required: false

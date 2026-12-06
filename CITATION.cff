@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use OpenPerio in research, teaching or clinical documentation, please cite it as below."
+title: "OpenPerio: offline periodontal charting web app"
+abstract: "A single-file, dependency-free web application for periodontal charting: six sites per tooth with pocket depth, recession and bleeding on probing, automatic clinical attachment level, 2017 stage and grade with stated reasoning, print-ready A4 output, and JSON/CSV export. The application makes no network requests."
+type: software
+license: MIT
+version: 0.3.0
+date-released: 2026-12-01
+keywords:
+  - periodontology
+  - periodontal charting
+  - dental
+  - open source
+  - offline
+authors:
+  - family-names: "الحاج"
+    given-names: "اسامه محمد ناصر"
